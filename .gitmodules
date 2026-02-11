@@ -1,0 +1,3 @@
+[submodule "arch-install-scripts"]
+	path = arch-install-scripts
+	url = https://gitlab.archlinux.org/archlinux/arch-install-scripts
