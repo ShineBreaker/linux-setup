@@ -150,7 +150,7 @@ chmod +x "$MOUNT_SCRIPT"
 
 echo "========================================"
 echo "完成！"
-echo "Guix 模式提示: 生成的挂载脚本已配置为先挂载 tmpfs 作为根。"
+echo "Root on tmpfs 模式提示: 生成的挂载脚本已配置为先挂载 tmpfs 作为根。"
 echo "挂载脚本已生成: $MOUNT_SCRIPT"
 echo "使用方法: ./mount-all.sh /dev/sdX"
 echo "========================================"
