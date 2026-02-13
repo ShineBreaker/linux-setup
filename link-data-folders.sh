@@ -92,10 +92,39 @@ backup_target() {
     return 0
 }
 
+# 辅助函数：添加 fstab 条目
+add_to_fstab() {
+    local source="$1"
+    local target="$2"
+    local fstab_file="/etc/fstab"
+
+    # 转义路径中的空格和特殊字符
+    local escaped_source=$(echo "$source" | sed 's/ /\\ /g')
+    local escaped_target=$(echo "$target" | sed 's/ /\\ /g')
+
+    # 检查条目是否已存在
+    if grep -q "$escaped_source.*$escaped_target" "$fstab_file" 2>/dev/null; then
+        log_info "fstab 条目已存在，跳过添加"
+        return 0
+    fi
+
+    # 添加 fstab 条目
+    log_info "添加 fstab 条目: $source -> $target"
+    echo "$escaped_source  $escaped_target  none  bind  0  0" | sudo tee -a "$fstab_file" > /dev/null
+}
+
+# 启用 dotglob 以包含点开头的文件/文件夹
+shopt -s dotglob
+
 # 1. 处理 /data 下的普通文件夹（排除 .local）
 for item in "$SOURCE_DIR"/*; do
     # 获取文件/文件夹名称
     basename_item=$(basename "$item")
+
+    # 跳过 . 和 .. 目录
+    if [ "$basename_item" == "." ] || [ "$basename_item" == ".." ]; then
+        continue
+    fi
 
     # 跳过 .local 目录（后面单独处理）
     if [ "$basename_item" == ".local" ]; then
@@ -114,17 +143,19 @@ for item in "$SOURCE_DIR"/*; do
         fi
 
         # 创建目标目录（如果不存在）
-        if [ ! -d "$target_mount" ]; then
-            mkdir -p "$target_mount"
+        if [ ! -d "$target_link" ]; then
+            mkdir -p "$target_link"
         fi
 
         # 检查是否已经挂载
-        if ! mountpoint -q "$target_mount" 2>/dev/null; then
+        if ! mountpoint -q "$target_link" 2>/dev/null; then
             # 使用 --bind 挂载
-            log_info "挂载: $item -> $target_mount"
-            sudo mount --bind "$item" "$target_mount"
+            log_info "挂载: $item -> $target_link"
+            sudo mount --bind "$item" "$target_link"
+            # 添加到 fstab 实现持久化
+            add_to_fstab "$item" "$target_link"
         else
-            log_info "目录已挂载: $target_mount"
+            log_info "目录已挂载: $target_link"
         fi
     fi
 done
@@ -165,6 +196,8 @@ if [ -d "$local_share_dir" ]; then
                 # 使用 --bind 挂载
                 log_info "挂载: $item -> $target_mount"
                 sudo mount --bind "$item" "$target_mount"
+                # 添加到 fstab 实现持久化
+                add_to_fstab "$item" "$target_mount"
             else
                 log_info "目录已挂载: $target_mount"
             fi
