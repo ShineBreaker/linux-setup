@@ -9,4 +9,6 @@
 |________/|______/|__/  \__/ \______/ |__/  |__/                     \______/ |________/   |__/    \______/ |__/      
 ```
 
-### A set of script to help me in setting up linux.
+# A set of script to help me in setting up linux.
+
+## All the things using vibe coding.
