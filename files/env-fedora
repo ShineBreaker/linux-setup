@@ -1,0 +1,122 @@
+# SSL/TLS certificates
+SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+SSL_CERT_DIR=/etc/ssl/certs
+CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+GIT_SSL_CAINFO=/etc/ssl/certs/ca-certificates.crt
+
+# PATH - FHS standard, no Guix/Nix contamination
+PATH=/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/sbin:/bin
+
+# XDG base directories
+XDG_DATA_DIRS=/usr/share:/usr/local/share
+XDG_CONFIG_DIRS=/etc/xdg
+XDG_DESKTOP_PORTAL_DIR=/usr/share/xdg-desktop-portal/portals
+
+# Development headers and libraries
+C_INCLUDE_PATH=/usr/include
+CPLUS_INCLUDE_PATH=/usr/include
+OBJC_INCLUDE_PATH=/usr/include
+OBJCPLUS_INCLUDE_PATH=/usr/include
+LIBRARY_PATH=/usr/lib64
+
+# Guile
+GUILE_LOAD_PATH=/usr/share/guile/site/3.0
+GUILE_LOAD_COMPILED_PATH=/usr/lib64/guile/3.0/site-ccache:/usr/share/guile/site/3.0
+GUILE_EXTENSIONS_PATH=/usr/lib64/guile/3.0/extensions
+
+# GTK/GDK
+GUIX_GTK3_PATH=/usr/lib64/gtk-3.0
+GUIX_GTK3_IM_MODULE_FILE=/usr/lib64/gtk-3.0/3.0.0/immodules-gtk3.cache
+GUIX_GTK2_IM_MODULE_FILE=/usr/lib64/gtk-2.0/2.10.0/immodules-gtk2.cache
+GUIX_GDK_PIXBUF_MODULE_FILES=/usr/lib64/gdk-pixbuf-2.0/2.10.0/loaders.cache
+GTK_DATA_PREFIX=/usr
+
+# Qt
+QT_PLUGIN_PATH=/usr/lib64/qt5/plugins:/usr/lib64/qt6/plugins
+
+# GStreamer
+GST_PLUGIN_SYSTEM_PATH=/usr/lib64/gstreamer-1.0
+
+# GIO
+GIO_EXTRA_MODULES=/usr/lib64/gio/modules
+
+# Documentation
+MANPATH=/usr/share/man
+INFOPATH=/usr/share/info
+
+# Icons and cursors
+XCURSOR_PATH=/usr/share/icons
+
+# Terminfo
+TERM=xterm-256color
+TERMINFO_DIRS=/usr/share/terminfo
+
+# Git
+GIT_EXEC_PATH=/usr/libexec/git-core
+
+# Locale
+GUIX_LOCPATH=/usr/lib/locale
+
+# Dictionaries
+DICPATH=/usr/share/hunspell
+
+# Thunar
+THUNARX_DIRS=/usr/lib64/thunarx-3
+
+# UDev
+UDEV_HWDB_PATH=/usr/lib/udev/hwdb.d
+
+# PulseAudio
+PULSE_CLIENTCONFIG=/etc/pulse/client.conf
+PULSE_CONFIG=/etc/pulse/daemon.conf
+
+# Bash
+BASH_LOADABLES_PATH=/usr/lib64/bash:/usr/local/lib/bash
+
+# Flatpak
+FLATPAK_BINARY=/usr/bin/flatpak
+
+# Distrobox
+DISTROBOX_ENTER_PATH=/usr/bin/distrobox-enter
+
+# p11-kit
+P11_MODULE_PATH=/usr/share/p11-kit/modules
+
+# FCITX
+FCITX_ADDON_DIRS=/usr/lib64/fcitx5
+
+# GObject introspection
+GI_TYPELIB_PATH=/usr/lib64/girepository-1.0
+
+# Timezone
+TZDIR=/usr/share/zoneinfo
+
+# Fedora-specific
+DEBUGINFOD_IMA_CERT_PATH=/etc/keys/ima
+
+# === Clear Guix/Nix-specific variables (set to empty) ===
+GUIX_SANDBOX_HOME=
+GUIX_PROFILE=
+GUIX_PYTHONPATH=
+LOCALE_ARCHIVE_2_27=
+NIX_PROFILES=
+SANE_BACKEND_LIB_PATH=
+SANE_CONFIG_DIR=
+NM_VPN_PLUGIN_DIR=
+KITTY_INSTALLATION_DIR=
+TERMINFO=
+ICECAT_SYSTEM_DIR=
+OBS_PLUGINS_DIRECTORY=
+OBS_PLUGINS_DATA_DIRECTORY=
+NODE_PATH=
+EMACSLOADPATH=
+GUIX_TEXMF=
+GUIX_LUA_PATH=
+GUIX_LUA_CPATH=
+GST_PLUGIN_PATH=
+JAVA_HOME=
+RUST_SRC_PATH=
+NAUTILUS_EXTENSION_PATH=
+LADSPA_PATH=
+LV2_PATH=
+VDPAU_DRIVER_PATH=
