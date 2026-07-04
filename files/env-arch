@@ -13,10 +13,13 @@ XDG_CONFIG_DIRS=/etc/xdg
 XDG_DESKTOP_PORTAL_DIR=/usr/share/xdg-desktop-portal/portals
 
 # Development headers and libraries
-C_INCLUDE_PATH=/usr/include
-CPLUS_INCLUDE_PATH=/usr/include
-OBJC_INCLUDE_PATH=/usr/include
-OBJCPLUS_INCLUDE_PATH=/usr/include
+# NOTE: C_INCLUDE_PATH / CPLUS_INCLUDE_PATH 等变量不要设为 /usr/include！
+# GCC 默认已包含该路径，显式设置会破坏 #include_next 的搜索顺序，
+# 导致 GCC 15 的 <cstdlib> 中 #include_next <stdlib.h> 找不到文件。
+C_INCLUDE_PATH=
+CPLUS_INCLUDE_PATH=
+OBJC_INCLUDE_PATH=
+OBJCPLUS_INCLUDE_PATH=
 LIBRARY_PATH=/usr/lib
 
 # Guile
