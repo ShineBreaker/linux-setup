@@ -143,22 +143,17 @@ setup-env name="my-distrobox" env="env-arch":
     rm -f "$BASH_SCRIPT" "$FISH_SCRIPT"
     echo "Done. Env scripts injected for {{ name }}."
 
-# 修补 distrobox 的 xdg-open 包装脚本
-# 根因：host-spawn 将容器内 CWD 路径（/run/host/...）原封不动传给宿主，
-# Guix System 宿主上不存在该路径，导致 HostCommand D-Bus 调用失败
-# 修复：在 host-spawn 调用前 cd 到 $HOME（两边都存在的路径）
+# 修补 distrobox 的 xdg-open 包装脚本，使容器内点链接能经 host-spawn 转发到宿主浏览器打开。
+# 根因与修复详见 scripts/patch-xdg-open.sh 头部注释（已实测钉死）：
+#   1) host-spawn 默认只透传 TERM，DISPLAY/WAYLAND_DISPLAY 不过去 → 宿主收到空 DISPLAY。
+#   2) host-spawn 对 WAYLAND_DISPLAY 有硬编码的 /run/host 路径重写，宿主无 /run/host → 连不上。
+#   3) 脚本前段把 XDG_RUNTIME_DIR 改坏，Gecko 拼 wayland socket 失败。
+#   修复：转发命令本身在宿主侧硬编码 WAYLAND_DISPLAY=/run/user/1000/wayland-1 DISPLAY=:0，
+#        绕开 host-spawn 的环境透传限制与路径重写。
+# 注意：容器重建/镜像更新会重写 xdg-open 冲掉补丁，需重跑本任务防复发。
 [group('distrobox')]
 patch-xdg-open name="my-distrobox":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    echo "Patching xdg-open host-spawn CWD in {{ name }}..."
-    distrobox-enter -nw {{ name }} -- sudo sed -i \
-        's|^\thost-spawn --no-pty "${host_command}"|\tcd "${HOME}" > /dev/null 2>\&1; host-spawn --no-pty "${host_command}"|' \
-        /usr/local/bin/xdg-open
-    distrobox-enter -nw {{ name }} -- sudo sed -i \
-        's|^host-spawn "${host_command}"|cd "${HOME}" > /dev/null 2>\&1; host-spawn "${host_command}"|' \
-        /usr/local/bin/xdg-open
-    echo "Done."
+    @bash scripts/patch-xdg-open.sh {{ name }}
 
 # 同步容器内的 x-scheme-handler/* desktop entry 到宿主
 # 背景：容器内 AppImage 通过 host-spawn 把 xdg-open 转发到宿主，但宿主
