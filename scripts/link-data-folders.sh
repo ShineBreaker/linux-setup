@@ -98,19 +98,22 @@ add_to_fstab() {
     local target="$2"
     local fstab_file="/etc/fstab"
 
-    # 转义路径中的空格和特殊字符
-    local escaped_source=$(echo "$source" | sed 's/ /\\ /g')
-    local escaped_target=$(echo "$target" | sed 's/ /\\ /g')
+    # 路径含 fstab 元字符（空白/换行/#）即拒绝：换行可注入整行条目，
+    # `\ ` 空格转义对 fstab 无效（fstab 需要 \040）。请先重命名目录。
+    if printf '%s' "$source$target" | grep -qE '[[:space:]#]'; then
+        log_error "路径含空白/#，拒绝写入 fstab: $source -> $target"
+        return 1
+    fi
 
-    # 检查条目是否已存在
-    if grep -q "$escaped_source.*$escaped_target" "$fstab_file" 2>/dev/null; then
+    # 检查条目是否已存在（字面匹配，避免路径被当正则解释）
+    if grep -qF "$source" "$fstab_file" 2>/dev/null && grep -qF "$target" "$fstab_file" 2>/dev/null; then
         log_info "fstab 条目已存在，跳过添加"
         return 0
     fi
 
     # 添加 fstab 条目
     log_info "添加 fstab 条目: $source -> $target"
-    echo "$escaped_source  $escaped_target  none  bind  0  0" | sudo tee -a "$fstab_file" > /dev/null
+    echo "$source  $target  none  bind  0  0" | sudo tee -a "$fstab_file" > /dev/null
 }
 
 # 启用 dotglob 以包含点开头的文件/文件夹
