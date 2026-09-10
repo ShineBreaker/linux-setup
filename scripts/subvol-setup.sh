@@ -9,7 +9,7 @@
 # 1. 参数处理
 DISTRO="${1:?错误: 请指定发行版名称 (例如: Guix, Arch, Debian)}"
 TARGET_MNT="${2:-/mnt}"
-CONFIG_FILE="../configs/information.scm"
+CONFIG_FILE="../../../source/information.scm"
 MOUNT_SCRIPT="../mount-all.sh"
 
 # 确保目标挂载点存在 (这里的 TARGET_MNT 是当前 Btrfs 分区挂载的位置，用于创建子卷)
