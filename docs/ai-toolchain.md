@@ -6,8 +6,8 @@
 |---------------------------|-------------|-----------------------------------------------|
 | CPU 推理 (llama.cpp GGML) | ✅ 可用     | 39.9 tok/s (Qwen2.5-Coder-1.5B Q4_0)          |
 | OpenAI 兼容 HTTP API      | ✅ 可用     | :8099, /v1/completions + /v1/chat/completions |
-| uv (Python 包管理)        | ✅ 可用     | 交互/非交互模式均正常                         |
-| bun (npm 包管理)          | ✅ 可用     | 符号链接到 \~/.local/bin                      |
+| uv （Python 包管理）        | ✅ 可用     | 交互/非交互模式均正常                         |
+| bun （npm 包管理）          | ✅ 可用     | 符号链接到 \~/.local/bin                      |
 | NPU 加速                  | ⛔ Blocked  | 需宿主 udev 规则 + OpenVINO 上游修复          |
 | OpenVINO 后端             | ⛔ Blocked  | llama.cpp PR \#15307 + OV 2026.1.0 兼容性问题 |
 | Tabby                     | ⚠️ 独立服务 | 自带模型，不连接 llama.cpp                    |
@@ -33,7 +33,7 @@ just verify-ai
 distrobox-enter ai-fedora -- bash -lc '~/bin/start-llm'
 ```
 
-> **注意**：`verify-ai` 正常情况下会显示 1–2 个 warning（NPU 相关）， 这是预期行为。仅宿主不可访问时通常 1 个；宿主+容器都不可访问时 2 个。 NPU 需要宿主机 udev 规则才能解锁。
+> **注意**：`verify-ai` 正常情况下会显示 1–2 个 warning（NPU 相关），这是预期行为。仅宿主不可访问时通常 1 个；宿主+容器都不可访问时 2 个。 NPU 需要宿主机 udev 规则才能解锁。
 
 ## 已安装工具
 
