@@ -1,4 +1,4 @@
-# Distrobox 管理命令
+# Distrobox 管理命令；设计与契约详见 docs/justfile.md
 
 # 镜像
 arch_image := "docker.io/library/archlinux:latest"
@@ -22,10 +22,8 @@ data_folders := "Desktop Documents Downloads Games Music Pictures Programs Publi
 list:
     distrobox list
 
-# 创建容器（内部 recipe，image 为必传参数）
-# 通过 init-hooks 在容器初始化时 umount distrobox 强制挂载的宿主 home，
-# 然后 bind mount 独立目录，使容器内完全无法访问宿主 home
-# 可选 devices 参数：透传额外设备节点（如 "--device=/dev/dri --device=/dev/accel"）
+# 创建容器（内部 recipe；devices 透传额外设备节点，如 "--device=/dev/dri"）
+# init-hooks 会先 umount distrobox 强挂的宿主 home 再 bind 独立目录——容器内完全摸不到宿主 home
 [group('distrobox')]
 _create name image devices="":
     #!/usr/bin/env bash
@@ -118,10 +116,8 @@ setup-env name="my-distrobox" env="env-arch":
             echo "set -e ${k}"
         else
             printf 'set -gx %s "%s"\n' "$k" "$v"
-            # PATH 必须 set -gx 清掉 Guix 泄漏，但 set -gx PATH 会覆盖
-            # fish 内部从 fish_user_paths prepend 到 PATH 的成果。
-            # 重建：把 $fish_user_paths 重新 prepend 到 PATH 前面，
-            # 这样 fish_add_path 添加的路径在 conf.d 之后仍然生效。
+            # PATH 必须 set -gx 清掉 Guix 泄漏，但这会覆盖 conf.d 里
+            # fish_user_paths 的成果——重建一次才能两边都生效。
             if [ "$k" = "PATH" ]; then
                 echo '# 重建 PATH: 把 $fish_user_paths 重新 prepend'
                 echo 'if functions -q __fish_reconstruct_path'
@@ -143,33 +139,13 @@ setup-env name="my-distrobox" env="env-arch":
     rm -f "$BASH_SCRIPT" "$FISH_SCRIPT"
     echo "Done. Env scripts injected for {{ name }}."
 
-# 修补 distrobox 的 xdg-open 包装脚本，使容器内点链接能经 host-spawn 转发到宿主浏览器打开。
-# 根因与修复详见 scripts/patch-xdg-open.sh 头部注释（已实测钉死）：
-#   1) host-spawn 默认只透传 TERM，DISPLAY/WAYLAND_DISPLAY 不过去 → 宿主收到空 DISPLAY。
-#   2) host-spawn 对 WAYLAND_DISPLAY 有硬编码的 /run/host 路径重写，宿主无 /run/host → 连不上。
-#   3) 脚本前段把 XDG_RUNTIME_DIR 改坏，Gecko 拼 wayland socket 失败。
-#   修复：转发命令本身在宿主侧硬编码 WAYLAND_DISPLAY=/run/user/1000/wayland-1 DISPLAY=:0，
-#        绕开 host-spawn 的环境透传限制与路径重写。
+# 修补容器 xdg-open 包装，让点链接经 host-spawn 转发到宿主浏览器（根因见 docs/patch-xdg-open.md）
 # 注意：容器重建/镜像更新会重写 xdg-open 冲掉补丁，需重跑本任务防复发。
 [group('distrobox')]
 patch-xdg-open name="my-distrobox":
     @bash scripts/patch-xdg-open.sh {{ name }}
 
-# 同步容器内的 x-scheme-handler/* desktop entry 到宿主
-# 背景：容器内 AppImage 通过 host-spawn 把 xdg-open 转发到宿主，但宿主
-#       没有对应 scheme 的 handler（desktop entry 在容器内）。即便宿主
-#       上有同名 desktop entry，Exec 路径也可能指向容器内才有的可执行
-#       （AppImage 需容器内 fuse/glibc），从而运行失败。
-# 此任务把容器内带 x-scheme-handler/* 的 desktop entry 写到宿主：
-#   1. 写 <container>-<basename>.desktop 到宿主（Exec 加 distrobox-enter 前缀）
-#   2. 修补宿主上同名的孤儿 .desktop（Exec 路径在宿主不存在），使其指向 1
-#   3. 写 ~/.local/share/applications/defaults.list 作为 glib fallback
-#   4. 若 ~/.config/mimeapps.list 可写，也同步（home-manager 管理时跳过）
-#   5. update-desktop-database 刷新 mimeinfo.cache
-# 用法：
-#   just register-scheme-handlers                    # 默认 my-distrobox
-#   just register-scheme-handlers ai-fedora          # 其他容器
-#   just register-scheme-handlers my-distrobox true  # 强制覆盖已存在 entry
+# 同步容器内 x-scheme-handler/* desktop entry 到宿主（含孤儿 entry 修补与 defaults.list 回写）
 [group('distrobox')]
 register-scheme-handlers name="my-distrobox" force="false":
     #!/usr/bin/env bash
@@ -206,8 +182,7 @@ register-scheme-handlers name="my-distrobox" force="false":
         out_name="{{ name }}-${base}"
         out_path="$HOST_APPS_DIR/$out_name"
 
-        # 检测容器内 Exec 路径是否实际可执行；不可执行则整个 entry 跳过
-        # （避免覆盖宿主上原本可用的 handler，如宿主 .cc-switch-real-handler.desktop）
+        # 容器内 Exec 路径不可执行则整个 entry 跳过（避免覆盖宿主可用 handler）
         container_exec_line=$(distrobox-enter -nw {{ name }} -- grep -E '^Exec=' "$entry" | head -1)
         if [ -z "$container_exec_line" ]; then
             echo "  skip (no Exec line): $entry"
@@ -225,8 +200,8 @@ register-scheme-handlers name="my-distrobox" force="false":
             continue
         fi
 
-        # 1a. 写新的 <container>-<basename>.desktop（Exec 加 distrobox-enter 前缀）
-        # 每次先 unlink 旧镜像再重写，避免陈旧镜像（用户手动删/改后仍可同步）
+        # 2. 写 <container>-<basename>.desktop（Exec 加 distrobox-enter 前缀）
+        # 先 unlink 再重写，保证重跑时陈旧镜像可更新
         rm -f "$out_path"
         distrobox-enter -nw {{ name }} -- cat "$entry" \
             | sed -E '/^Exec=/{s|^Exec=(distrobox-enter .*)$|Exec=\1|; t; s|^Exec=|Exec=distrobox-enter -n {{ name }} -- |}' \
@@ -239,18 +214,15 @@ register-scheme-handlers name="my-distrobox" force="false":
             skipped=$((skipped + 1))
         fi
 
-        # 1b. 检测宿主上同名孤儿 .desktop 并修补其 Exec
-        # 触发条件：Exec 路径在宿主不存在 + 已经是 distrobox-enter 形式（保留它）
+        # 3. 修补宿主同名孤儿 .desktop：Exec 指向宿主不存在路径时替换为上面的 Exec
         orphan="$HOST_APPS_DIR/$base"
         if [ -f "$orphan" ] && [[ "$base" != {{ name }}-* ]]; then
             orphan_exec_line=$(grep -E '^Exec=' "$orphan" | head -1)
             if [[ "$orphan_exec_line" != Exec=distrobox-enter* ]]; then
-                # 提取 Exec 命令路径（第一个空格前的 token，去引号）
                 orphan_cmd=$(printf '%s\n' "$orphan_exec_line" | sed -E 's|^Exec=||; s|[[:space:]]+%[uUfF].*$||' | head -1)
                 orphan_cmd=${orphan_cmd%\"}
                 orphan_cmd=${orphan_cmd#\"}
                 if [ -n "$orphan_cmd" ] && [ ! -e "$orphan_cmd" ]; then
-                    # 用 out_path 里的 distrobox-enter Exec 行替换
                     new_exec=$(grep -E '^Exec=' "$out_path" | head -1)
                     sed -i "s|^Exec=.*\$|$new_exec|" "$orphan"
                     echo "  patched orphan: $orphan"
@@ -267,7 +239,7 @@ register-scheme-handlers name="my-distrobox" force="false":
         done < <(distrobox-enter -nw {{ name }} -- grep -oE 'x-scheme-handler/[a-zA-Z0-9+.-]+' "$entry" | sort -u)
     done
 
-    # 2. 写 ~/.local/share/applications/defaults.list（glib fallback，可写）
+    # 4. 写 ~/.local/share/applications/defaults.list（glib fallback，可写）
     touch "$HOST_DEFAULTS_LIST"
     tmp=$(mktemp)
     grep -v '^x-scheme-handler/' "$HOST_DEFAULTS_LIST" > "$tmp" || true
@@ -277,7 +249,7 @@ register-scheme-handlers name="my-distrobox" force="false":
     done < <(printf '%s\n' "${!SCHEMES[@]}" | sort)
     echo "  updated $HOST_DEFAULTS_LIST with ${#SCHEMES[@]} scheme handler(s)."
 
-    # 3. 若 mimeapps.list 可写（非符号链接到 read-only store），同步写一份
+    # 5. mimeapps.list 可写时同步；home-manager 软链（只读 store）时跳过
     if [ -e "$HOST_MIMEAPPS_CFG" ] && [ ! -L "$HOST_MIMEAPPS_CFG" ] && [ -w "$HOST_MIMEAPPS_CFG" ]; then
         tmp=$(mktemp)
         grep -v '^x-scheme-handler/' "$HOST_MIMEAPPS_CFG" > "$tmp" || true
@@ -308,7 +280,7 @@ register-scheme-handlers name="my-distrobox" force="false":
         echo "        Schemes registered via defaults.list instead."
     fi
 
-    # 4. 刷新 desktop entry 缓存
+    # 6. 刷新 desktop entry 缓存
     if command -v update-desktop-database >/dev/null 2>&1; then
         if update-desktop-database "$HOST_APPS_DIR" >/dev/null 2>&1; then
             echo "  refreshed desktop entry cache."
@@ -333,20 +305,7 @@ link-data name="my-distrobox":
     done
     echo "Done. Data directories linked for {{ name }}."
 
-# 包装 AppImage 为 distrobox 启动的 .desktop
-# 用法：
-#   just wrap-appimage <path-to-AppImage>                # 默认 my-distrobox
-#   just wrap-appimage <path> ai-fedora                  # 指定容器
-#   just wrap-appimage <path> my-distrobox true          # 强制重新包装
-# 行为：
-#   - 如 <basename>.desktop 不存在 → 创建新文件（最小可用模板）
-#   - 如 <basename>.desktop 存在 → 备份到 <basename>.desktop.bak 后原地修改 Exec
-#   - 如 Exec 已经是 distrobox-enter 形式且 force=false → 跳过
-#   - 完成后 update-desktop-database 刷新 mimeinfo.cache
-# Name 推断规则：basename 去除 .AppImage 和末尾 -<version> 后的首段
-#   Eigent-0.0.88.AppImage                  -> Name=Eigent
-#   GitHub.Stars.Manager-0.5.7.AppImage     -> Name=GitHub.Stars.Manager
-#   neomacs-linux-x86_64.AppImage           -> Name=neomacs
+# 包装 AppImage 为 distrobox 启动的 .desktop（已包装跳过；force=true 重包）
 [group('distrobox')]
 wrap-appimage path name="my-distrobox" force="false":
     #!/usr/bin/env bash
@@ -370,10 +329,7 @@ wrap-appimage path name="my-distrobox" force="false":
     abs_path=$(realpath "{{ path }}")
     base_name=$(basename "$abs_path" .AppImage)
     base_name=${base_name%.appimage}
-    # Name 推断（按优先级去除后缀）：
-    #   1. -linux-x86_64 / -x86_64 等架构信息
-    #   2. -<digits.digits> 版本号
-    #   3. 兜底：取第一个 - 前的段
+    # Name 推断：去架构后缀 → 去版本号 → 兜底取第一个 - 前段（例表见 docs/justfile.md）
     display_name=$(printf '%s' "$base_name" | sed -E '
         s|-linux-x86_64.*$||;
         s|-x86_64.*$||;
@@ -383,9 +339,8 @@ wrap-appimage path name="my-distrobox" force="false":
     [ -z "$display_name" ] && display_name="$base_name"
 
     HOST_APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-    # 文件名优先用 display_name（去版本号/架构）；如宿主上已有大小写不敏感的同名
-    # .desktop（可能由 register-scheme-handlers 创建，保留用户原大小写），复用之，
-    # 避免同时出现 ZCode.desktop 和 zcode.desktop 两个菜单 entry。
+    # 宿主已有大小写不敏感同名 .desktop（如 register-scheme-handlers 留下的）时复用，
+    # 避免菜单出现 ZCode.desktop 与 zcode.desktop 双 entry
     existing=$(ls -1 "$HOST_APPS_DIR" 2>/dev/null | grep -iE "^${display_name}\.desktop$" | head -1 || true)
     if [ -n "$existing" ]; then
         target_name="${existing%.desktop}"
@@ -398,8 +353,7 @@ wrap-appimage path name="my-distrobox" force="false":
 
     mkdir -p "$HOST_APPS_DIR"
 
-    # 查容器内是否有 .desktop 的 Exec 指向同一个 AppImage 路径
-    # 如有，继承其 MimeType 字段（避免重建后丢失 scheme 注册）
+    # 容器内若有 .desktop 指向同一 AppImage 路径，继承其 MimeType（避免丢失 scheme 注册）
     container_mimetype=$(distrobox-enter -nw {{ name }} -- bash -c "
         for f in \"\$HOME\"/.local/share/applications/*.desktop; do
             if [ -f \"\$f\" ] && grep -qF '$abs_path' \"\$f\" 2>/dev/null; then
