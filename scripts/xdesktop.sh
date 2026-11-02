@@ -255,6 +255,30 @@ cmd_vnc() {
 EOF
 }
 
+# 上游 scripts/_activation.sh 的 hermes_bootstrap_python() 按
+# .venv/bin/python → venv/bin/python → pm store 的顺序取解释器。
+# 仓库里若遗留一个用旧 Python 建的 venv/，它会抢在 pm 锁定的 3.14 之前被选中：
+# pm 于是以 3.11 运行，而 pm 自身要求 >=3.14，uv sync 直接报
+# "requested interpreter resolved to Python 3.11.x, incompatible ... ==3.14.*"。
+# 这里在装之前把版本不符的环境挪走，让引导回退到 pm store 里的正确解释器。
+guard_stale_venv() {
+    local want got full d
+    want="$(podman exec "$CONTAINER" sh -c "cat '$HERMES_DIR/.python-version' 2>/dev/null" | tr -d '[:space:]')"
+    [ -n "$want" ] || return 0
+    for d in venv .venv; do
+        full="$(as_user "cd '$HERMES_DIR' && ./$d/bin/python -V 2>/dev/null" || true)"
+        [ -n "$full" ] || continue
+        got="${full#Python }"
+        got="${got%.*}"
+        if [ "$got" != "$want" ]; then
+            echo "  ! $d 用的是 Python $got，与 .python-version ($want) 不一致"
+            echo "  ! 上游引导会优先选它并让 pm 跑在错误解释器上，已挪到 $RUNTIME_DIR/$d.stale.$got"
+            mkdir -p "$RUNTIME_DIR"
+            as_user "cd '$HERMES_DIR' && mv '$d' '$RUNTIME_DIR/$d.stale.$got'"
+        fi
+    done
+}
+
 cmd_hermes() {
     require_container
     ensure_running
@@ -265,6 +289,7 @@ cmd_hermes() {
     else
         echo "==> 已有检出：$HERMES_DIR"
     fi
+    guard_stale_venv
     echo "==> 安装运行时（pm，hash-verified；耗时数分钟）"
     as_user "cd '$HERMES_DIR' && bash setup-hermes.sh --runtime-only"
     echo "==> 校验"

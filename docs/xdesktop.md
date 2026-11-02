@@ -138,6 +138,13 @@ distrobox-enter my-distrobox -- bash -lc '
 - **`Thunar` 注册警告**：`Unable to acquire bus name 'org.xfce.Thunar'`，无影响。
 - **容器重启后桌面不会自动恢复**：本方案不注册 shepherd 服务，重启后需再跑一次 `just xdesktop-start`。
 - **`NO_AT_BRIDGE` 陷阱**：见上文。设了它 cua-driver 只能拿像素，Hermes 的语义化窗口操作全部失效。
+- **仓库里遗留的 `venv/` 会让 `hermes pm doctor` 报 Python 版本不符**：上游 `scripts/_activation.sh` 的 `hermes_bootstrap_python()` 按 `.venv/bin/python` → `venv/bin/python` → `pm store` 的顺序取解释器。遗留一个用旧 Python 建的 `venv/` 会抢在 pm 锁定的 3.14 之前被选中，pm 于是跑在 3.11 上，而 pm 自身要求 `>=3.14,<3.15`，`uv sync` 直接失败：
+  ```
+  requested interpreter resolved to Python 3.11.15, which is incompatible
+  with the project's Python requirement: `==3.14.*`
+  ```
+  `xdesktop-hermes` 在安装前会检查 `venv/` 与 `.venv/` 的 Python 版本是否与 `.python-version` 一致，不一致就挪到 `/tmp/xdesktop/<dir>.stale.<版本>`，让引导回退到 pm store 里的正确解释器。手动修复等价于：把 `venv/` 移走再跑 `bash setup-hermes.sh --runtime-only`。
+  注意 `hermes` 命令本身就在那个环境里——直接 `rm -rf venv` 会让 `hermes` 暂时不可用，必须用 `setup-hermes.sh` 重建。
 - **`websockify` 必须用绝对路径启动**：它装在 `~/.local/share/uv/tools/websockify/bin/`，而启动脚本走 `#!/bin/sh`，PATH 里没有那个目录。脚本在启动时用 `readlink -f "$(command -v websockify)"` 固化路径。
 - **headless Chromium 截 noVNC 页面是黑的**：canvas 在 headless 下不绘制，但 RFB 帧缓冲本身正常。验证桌面内容请用 RFB 客户端直取帧缓冲，不要用网页截图。
 - **启动后有约 2 秒黑屏**：`xfdesktop` 先映射窗口再画壁纸，X 侧没有可靠的「已绘制」信号（`_XROOTPMAP_ID` 恒为 `0x0`），`start` 里用固定 2 秒等待兜住。
