@@ -14,11 +14,10 @@ just init-ai [name]        # 一键创建+配置 AI 推理容器（Fedora + iGPU
 just verify-ai [name]      # 验证 AI 容器工具链完整性
 just enter [name]          # 进入容器
 just upgrade [name]        # 升级容器内包（自动检测 pacman/dnf）
-just hermes-desktop-setup [name]   # 容器内安装 TigerVNC + XFCE 显示栈
-just hermes-desktop-start [name]   # 启动容器内桌面（Xvnc + XFCE）
-just hermes-desktop-vnc [name]     # 打印 VNC 直连方式
-just hermes-desktop-ssh [name]     # 配置容器 sshd（Hermes ssh backend）
-just hermes-desktop-cua [name]     # 容器内安装 cua-driver
+just xdesktop-setup [name]  # 容器内安装 TigerVNC + XFCE + noVNC
+just xdesktop-start [name]  # 启动容器内桌面（Xvnc + XFCE + noVNC）
+just xdesktop-vnc [name]    # 打印 noVNC / VNC / 隧道访问方式
+just xdesktop-hermes [name] # 容器内安装 Hermes agent 运行时
 ```
 
 ## 仓库结构
@@ -32,7 +31,7 @@ just hermes-desktop-cua [name]     # 容器内安装 cua-driver
 │   ├── subvol-setup.sh           # Btrfs 子卷初始化 + 生成 mount-all.sh
 │   ├── patch-xdg-open.sh         # 容器 xdg-open 包装修补
 │   ├── verify-ai-toolchain.sh    # AI 工具链验证（pass/fail/warn）
-│   └── hermes-desktop.sh         # 容器内 Xvnc + XFCE 桌面（Hermes / VNC）
+│   └── xdesktop.sh               # 容器内 Xvnc + XFCE + noVNC 桌面
 ├── files/                # 容器环境变量模板（KEY=VALUE）
 │   ├── env-arch          # Arch（lib 路径前缀 /usr/lib）
 │   └── env-fedora        # Fedora（lib 路径前缀 /usr/lib64）

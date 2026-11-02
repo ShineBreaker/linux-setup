@@ -472,43 +472,38 @@ upgrade name="my-distrobox":
         exit 1
     fi
 
-# === Hermes 容器桌面（Xvnc + XFCE） ===
-# 完整说明见 docs/hermes-desktop.md
+# === 容器内 X 桌面（Xvnc + XFCE + noVNC） ===
+# 完整说明见 docs/xdesktop.md
 
-# 安装/同步容器内显示栈（TigerVNC + XFCE 组件，幂等）
-[group('hermes-desktop')]
-hermes-desktop-setup name="my-distrobox":
-    bash scripts/hermes-desktop.sh setup {{ name }}
+# 安装/同步显示栈 + noVNC（TigerVNC、XFCE 组件、websockify、noVNC，幂等）
+[group('xdesktop')]
+xdesktop-setup name="my-distrobox":
+    bash scripts/xdesktop.sh setup {{ name }}
 
-# 启动容器内 Xvnc + XFCE 桌面
-[group('hermes-desktop')]
-hermes-desktop-start name="my-distrobox":
-    bash scripts/hermes-desktop.sh start {{ name }}
+# 启动 Xvnc + XFCE + noVNC
+[group('xdesktop')]
+xdesktop-start name="my-distrobox":
+    bash scripts/xdesktop.sh start {{ name }}
 
-# 停止容器内桌面
-[group('hermes-desktop')]
-hermes-desktop-stop name="my-distrobox":
-    bash scripts/hermes-desktop.sh stop {{ name }}
+# 停止桌面
+[group('xdesktop')]
+xdesktop-stop name="my-distrobox":
+    bash scripts/xdesktop.sh stop {{ name }}
 
-# 查看桌面状态与进程内存
-[group('hermes-desktop')]
-hermes-desktop-status name="my-distrobox":
-    bash scripts/hermes-desktop.sh status {{ name }}
+# 查看状态、端口与进程内存
+[group('xdesktop')]
+xdesktop-status name="my-distrobox":
+    bash scripts/xdesktop.sh status {{ name }}
 
-# 打印 VNC 连接方式
-[group('hermes-desktop')]
-hermes-desktop-vnc name="my-distrobox":
-    bash scripts/hermes-desktop.sh vnc {{ name }}
+# 打印 noVNC / 原生 VNC / 隧道三种访问方式
+[group('xdesktop')]
+xdesktop-vnc name="my-distrobox":
+    bash scripts/xdesktop.sh vnc {{ name }}
 
-# 配置容器 sshd（Hermes terminal.backend=ssh 用）
-[group('hermes-desktop')]
-hermes-desktop-ssh name="my-distrobox":
-    bash scripts/hermes-desktop.sh ssh {{ name }}
-
-# 在容器内安装 cua-driver（Hermes computer_use 用）
-[group('hermes-desktop')]
-hermes-desktop-cua name="my-distrobox":
-    bash scripts/hermes-desktop.sh cua {{ name }}
+# 在容器内安装 Hermes agent 运行时（含 pm 管理的 cua-driver）
+[group('xdesktop')]
+xdesktop-hermes name="my-distrobox":
+    bash scripts/xdesktop.sh hermes {{ name }}
 
 # === Flatpak 管理 ===
 
