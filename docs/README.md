@@ -13,7 +13,9 @@ Distrobox 容器化开发环境与系统初始化工具的文档。
 | scripts/subvol-setup.sh | [subvol-setup.md](subvol-setup.md) |
 | scripts/verify-ai-toolchain.sh | [verify-ai-toolchain.md](verify-ai-toolchain.md) |
 | scripts/patch-xdg-open.sh | [patch-xdg-open.md](patch-xdg-open.md) |
+| scripts/hermes-desktop.sh | [hermes-desktop.md](hermes-desktop.md) |
 
 ## 专题
 
 - [ai-toolchain.md](ai-toolchain.md) — AI 推理容器（架构、工具、已知问题）
+- [hermes-desktop.md](hermes-desktop.md) — 容器内 Xvnc + XFCE 桌面（Hermes Bot Screen / VNC / 资源实测）
