@@ -540,3 +540,73 @@ subvol-setup distro path="/mnt":
 [group('system')]
 mount-all device:
     sudo bash mount-all.sh "{{ device }}"
+
+# === DS Bot 应用 ===
+# 完整说明见 docs/dsbot.md
+
+# 解包 AppImage 并初始化数据/日志/运行目录（幂等）
+[group('dsbot')]
+dsbot-setup:
+    bash scripts/dsbot.sh setup
+
+# 启动 DS Bot（默认端口 3081；DSBOT_PORT 可覆盖）
+[group('dsbot')]
+dsbot-start:
+    bash scripts/dsbot.sh start
+
+# 停止本脚本启动的实例
+[group('dsbot')]
+dsbot-stop:
+    bash scripts/dsbot.sh stop
+
+# 查看运行状态、pid、数据目录
+[group('dsbot')]
+dsbot-status:
+    bash scripts/dsbot.sh status
+
+# 看日志（默认 50 行）
+[group('dsbot')]
+dsbot-logs lines="50":
+    bash scripts/dsbot.sh logs {{ lines }}
+
+# === agent 桌面驱动 ===
+# 复用 xdesktop 的 :90 桌面，在容器内起专用 cua-driver daemon；
+# 完整说明见 docs/agent-desktop.md
+
+# 启动（桌面没起会先拉起），并打印驱动命令
+[group('agent-desktop')]
+agent-desktop-start name="my-distrobox":
+    bash scripts/agent-desktop.sh start {{ name }}
+
+# 只停驱动 daemon，不动桌面
+[group('agent-desktop')]
+agent-desktop-stop name="my-distrobox":
+    bash scripts/agent-desktop.sh stop {{ name }}
+
+# 桌面 + daemon 状态与驱动命令速查
+[group('agent-desktop')]
+agent-desktop-status name="my-distrobox":
+    bash scripts/agent-desktop.sh status {{ name }}
+
+# 截图到宿主路径（默认 /tmp/agent-desktop.png）
+[group('agent-desktop')]
+agent-desktop-shot name="my-distrobox" out="/tmp/agent-desktop.png":
+    bash scripts/agent-desktop.sh shot {{ name }} {{ out }}
+
+# 列窗口（坐标计算与开关验证用）
+[group('agent-desktop')]
+agent-desktop-windows name="my-distrobox":
+    bash scripts/agent-desktop.sh windows {{ name }}
+
+# === 容器桌面查看 ===
+# 一键打开容器桌面（.desktop 入口 + 命令行）。完整说明见 docs/desktop-view.md
+
+# 装 .desktop 入口到 ~/.local/share/applications/（应用菜单搜「容器桌面」）
+[group('desktop-view')]
+desktop-view-install:
+    bash scripts/desktop-view.sh install
+
+# 直接打开（桌面没起会先拉起）
+[group('desktop-view')]
+desktop-view:
+    bash scripts/desktop-view.sh open

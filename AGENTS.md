@@ -18,6 +18,10 @@ just xdesktop-setup [name]  # 容器内安装 TigerVNC + XFCE + noVNC
 just xdesktop-start [name]  # 启动容器内桌面（Xvnc + XFCE + noVNC）
 just xdesktop-vnc [name]    # 打印 noVNC / VNC / 隧道访问方式
 just xdesktop-hermes [name] # 容器内安装 Hermes agent 运行时
+just dsbot-start            # 启动 DS Bot 应用（默认 3081）
+just agent-desktop-start    # 起容器内 agent 桌面驱动 daemon（复用 :90 桌面）
+just desktop-view-install   # 装「容器桌面」.desktop 入口（应用菜单可搜）
+just desktop-view            # 直接打开容器桌面查看
 ```
 
 ## 仓库结构
@@ -31,7 +35,10 @@ just xdesktop-hermes [name] # 容器内安装 Hermes agent 运行时
 │   ├── subvol-setup.sh           # Btrfs 子卷初始化 + 生成 mount-all.sh
 │   ├── patch-xdg-open.sh         # 容器 xdg-open 包装修补
 │   ├── verify-ai-toolchain.sh    # AI 工具链验证（pass/fail/warn）
-│   └── xdesktop.sh               # 容器内 Xvnc + XFCE + noVNC 桌面
+│   ├── xdesktop.sh               # 容器内 Xvnc + XFCE + noVNC 桌面
+│   ├── dsbot.sh                  # DS Bot 应用解包/启停/状态/日志
+│   ├── agent-desktop.sh          # 容器内 agent 桌面驱动层（cua-driver daemon 驱动 :90）
+│   └── desktop-view.sh            # 一键打开容器桌面（.desktop 入口 + 查看器选择）
 ├── files/                # 容器环境变量模板（KEY=VALUE）
 │   ├── env-arch          # Arch（lib 路径前缀 /usr/lib）
 │   └── env-fedora        # Fedora（lib 路径前缀 /usr/lib64）
