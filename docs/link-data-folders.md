@@ -15,7 +15,3 @@
 - **fstab 注入防护**：源/目标路径含空白、`#` 或换行即拒绝写入——换行可注入整行条目，`\ ` 转义对 fstab 无效（fstab 要求 `\040`）。重复添加按 `grep -qF` 字面匹配去重。
 - 备份失败跳过该项不中断整体；`umount` 失败同样跳过。
 - fstab 硬编码 `/etc/fstab`，无参数可指到别处；测试只能 shim `sudo`/`mount`/`mountpoint`。
-
-## 变更记录
-
-- 2026-09-29：`set -e` 提升为 `set -euo pipefail`；`local x=$(cmd)` 拆行避免吞退出码；删掉 dotglob 下恒死的 `.`/`..` 过滤。

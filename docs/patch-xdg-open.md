@@ -29,7 +29,3 @@ host-spawn ... sh -c 'WAYLAND_DISPLAY=/run/user/1000/wayland-1 DISPLAY=:0 xdg-op
 ## 宿主依赖
 
 `HOST_WAYLAND`/`HOST_DISPLAY` 硬编码为 `/run/user/1000/wayland-1` 与 `:0`；宿主显示配置变更时改脚本内这两个变量。
-
-## 变更记录
-
-- 2026-09-29：头部背景注释整体外移到本文件（脚本体逐字节不变）。

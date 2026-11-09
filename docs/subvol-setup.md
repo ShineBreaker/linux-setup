@@ -19,7 +19,9 @@ just subvol-setup Arch /mnt    # 其他发行版：标准 Btrfs root 布局
 | `CONFIG_FILE=../../../source/information.scm` | 父仓库 `source/information.scm` | Guix 模式解析 `%btrfs-subvolumes` 定义块 |
 | `MOUNT_SCRIPT=../mount-all.sh` | 本目录 `mount-all.sh` | 生成的挂载脚本，由 `just mount-all` 消费 |
 
-> 注意：本 AGENTS.md 旧版写的 `../configs/information.scm` 是过期路径——实际代码用 `../../../source/information.scm`（从 `scripts/` 上三级到父仓库根），该文件存在且含 `%btrfs-subvolumes`。
+> 注意：`CONFIG_FILE` 必须是 `../../../source/information.scm`（从 `scripts/` 上三级到父仓库根），该文件存在且含 `%btrfs-subvolumes`；写成 `../configs/information.scm` 之类会解析失败。
+
+配置解析管道包成 `{ grep '"' || true; }`：`set -euo pipefail` 下配置缺引号行时不致静默终止。
 
 ## 两种布局
 
@@ -27,7 +29,3 @@ just subvol-setup Arch /mnt    # 其他发行版：标准 Btrfs root 布局
 - **其他发行版**：固定建 `SYSTEM/<distro>/{@,@var,@opt,@srv}` + `DATA/Home/<distro>`，`/` 走 `subvol=`（无 compress 参数）。
 
 `process_subvol` 对已存在子卷跳过创建只写挂载命令。
-
-## 变更记录
-
-- 2026-09-29：补 `set -euo pipefail`；配置解析管道包 `{ grep '"' || true; }`（pipefail 下配置缺引号行不致静默终止）；`local x=$(cmd)` 拆行。

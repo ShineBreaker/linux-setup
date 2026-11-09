@@ -20,7 +20,4 @@ just restore-flatpak path/to/backup.txt
 
 - 恢复命令逐行按 shell 词拆分执行（`$cmd` 不加引号，有 shellcheck 豁免）。
 - 备份目录不存在 / 无备份文件 / 指定文件不存在均友好报错退出 1。
-
-## 变更记录
-
-- 2026-09-29：补 `set -euo pipefail`；`ls -t` 管道加 `|| true`（pipefail 下无匹配时保住友好报错）；`grep` 备份信息加 `|| true`（外来备份文件缺元信息行不致误杀）。
+- `grep` 取备份元信息带 `|| true`：`set -euo pipefail` 下外来备份文件缺元信息行时不致静默终止。

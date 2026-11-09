@@ -79,7 +79,3 @@
 ### just --list 的 doc 面
 
 recipe 上方连续注释块的**最后一行**就是 `just --list` 显示的描述行——改注释块时注意保留这一行的语义。
-
-## 变更记录
-
-- 2026-09-29：注释压缩外移到本文件（行为不变）；`register-scheme-handlers`、`wrap-appimage` 的 `--list` 描述行从残留的用法示例改为正式一句话描述。
